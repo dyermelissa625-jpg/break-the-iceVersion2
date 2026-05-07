@@ -15,4 +15,7 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+const profileRoutes = require('./routes/profile');
+app.use('/api', profileRoutes);
+
 module.exports = app;
