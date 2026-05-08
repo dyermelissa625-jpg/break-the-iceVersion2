@@ -2,31 +2,22 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 
-// ─── Word banks for username generation ───────────────────────────────────────
 const adjectives = [
-  'Swift', 'Mysterious', 'Chill', 'Bold', 'Curious',
-  'Electric', 'Silent', 'Fierce', 'Playful', 'Cosmic',
-  'Radiant', 'Shadowy', 'Epic', 'Witty', 'Fearless'
+  'Swift', 'Mysterious', 'Chill', 'Bold', 'Curious','Electric', 'Silent', 'Fierce', 'Playful', 'Cosmic','Radiant', 'Shadowy', 'Epic', 'Witty', 'Fearless'
 ];
 
 const colours = [
-  'Red', 'Blue', 'Green', 'Purple', 'Crimson',
-  'Azure', 'Emerald', 'Violet', 'Amber', 'Indigo',
-  'Scarlet', 'Teal', 'Gold', 'Silver', 'Coral'
+  'Red', 'Blue', 'Green', 'Purple', 'Crimson','Azure', 'Emerald', 'Violet', 'Amber', 'Indigo','Scarlet', 'Teal', 'Gold', 'Silver', 'Coral'
 ];
 
 const animals = [
-  'Tiger', 'Wolf', 'Falcon', 'Panther', 'Fox',
-  'Eagle', 'Shark', 'Dragon', 'Leopard', 'Hawk',
-  'Lion', 'Raven', 'Cobra', 'Jaguar', 'Otter'
+  'Tiger', 'Wolf', 'Falcon', 'Panther', 'Fox','Eagle', 'Shark', 'Dragon', 'Leopard', 'Hawk','Lion', 'Raven', 'Cobra', 'Jaguar', 'Otter'
 ];
 
-// picks a random item from any array
 function getRandomItem(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// generates a zero-padded 4 digit number e.g. "0042"
 function getRandomDigits() {
   return Math.floor(Math.random() * 10000).toString().padStart(4, '0');
 }

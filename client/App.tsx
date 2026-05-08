@@ -16,6 +16,7 @@ export type RootStackParamList = {
   Subjects: { token: string; userId: number };
   Interests: { token: string; userId: number };
   Home: { user: any };
+  Game: { opponent: any; game: string; sharedInterests: number; token: string };
 };
 
 const Stack = createStackNavigator<RootStackParamList>();

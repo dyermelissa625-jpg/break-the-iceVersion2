@@ -1,0 +1,93 @@
+const pool = require('../config/db');
+const redisClient = require('../config/redis');
+
+const games = ['2 Truths 1 lie', 'Song Association', 'Truth or Dare','Link Maze'];
+
+const joinQueue = async (req,res) => {
+    const userId = req.userId;
+    try{
+        await pool.query('UPDATE users SET is_online = true WHERE user_id = $1',[userId]);
+        const interestsResult = await pool.query('SELECT interest_id FROM user_interests WHERE user_id = $1',[userId]);
+        const interestIds = interestsResult.rows.map(r=>r.interest_id.toString());
+
+        if (interestIds.length === 0){
+            return res.status(400).json({error:'Complete your profile before matching'});
+
+        }
+        //store curr user interest into redis set
+        const userQueueKey = `queue:${userId}`;
+        await redisClient.del(userQueueKey);
+        await redisClient.sAdd(userQueueKey, interestIds);
+        await redisClient.expire(userQueueKey, 300);
+        //add curr user into queue
+        await redisClient.sAdd('queue:active', userId.toString());
+        await redisClient.expire('queue:active', 300);
+
+        //get all other users into queue
+        const activeUsers = await redisClient.sMembers('queue:active');
+        const candidates = activeUsers.filter(id => id!== userId.toString());
+
+        let bestMatch = null;
+        let bestScore = -1;
+
+        for (const candidateId of candidates){
+            const candidateKey = `queue:${candidateId}`;
+            const sharedInterests = await redisClient.sInter([userQueueKey, candidateKey]);
+
+            if (sharedInterests.length>bestScore){
+                bestScore = sharedInterests.length;
+                bestMatch = candidateId;
+            }
+        }
+        // picking random game
+        const game = games[Math.floor(Math.random()*games.length)]
+
+        // no match found
+        if (!bestMatch) {
+            await redisClient.sRem('queue:active', userId.toString());
+            await redisClient.del(userQueueKey);
+            await pool.query('UPDATE users SET is_online = false WHERE user_id = $1', [userId]);
+            return res.json({ matched: false, message: 'No one available right now, try again in a moment' });
+        }
+
+        //fetch opponent info from db
+        const opponentResult = await pool.query('SELECT user_id, username FROM users WHERE user_id = $1', [bestMatch]);
+        const opponent = opponentResult.rows[0];
+
+        //remove both users from queue bc they are already matched
+        await redisClient.sRem('queue:active', userId.toString());
+        await redisClient.sRem('queue:active', bestMatch);
+        await redisClient.del(userQueueKey);
+        await redisClient.del(`queue:${bestMatch}`);
+
+        //set opponent as offline
+        await pool.query('UPDATE users SET is_online = false WHERE user_id =$1', [bestMatch]);
+
+        return res.json({
+            matched: true,
+            opponent: {username:opponent.username},
+            game,
+            sharedInterests: bestScore,
+        });
+
+    } catch(error) {
+        console.error(error);
+        res.status(500).json({error:'Server error'});
+    }
+    
+}
+
+const leaveQueue = async (req,res)=>{
+    const userId = req.userId;
+    try {
+        await redisClient.sRem('queue:active', userId.toString());
+        await redisClient.del(`queue:${userId}`);
+        await pool.query('UPDATE users SET is_online = false WHERE user_id =$1', [userId]);
+        return res.json({message: 'left queue'})
+    } catch(error) {
+        console.error(error);
+        res.status(500).json({error:'Server error'});
+    }
+}
+
+module.exports = { joinQueue, leaveQueue };

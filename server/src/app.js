@@ -18,4 +18,7 @@ app.get('/health', (req, res) => {
 const profileRoutes = require('./routes/profile');
 app.use('/api', profileRoutes);
 
+const matchRoutes = require('./routes/match');
+app.use('/api/match', matchRoutes);
+
 module.exports = app;

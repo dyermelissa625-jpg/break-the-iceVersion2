@@ -56,7 +56,7 @@ export default function InterestsScreen({ navigation, route }: Props) {
         Alert.alert('Error', data.error);
         return;
       }
-      navigation.replace('Home', { user: { token } });
+      navigation.replace('Home', { user: { token, userId} });
     } catch (err) {
       Alert.alert('Error', 'Could not save interests');
     } finally {

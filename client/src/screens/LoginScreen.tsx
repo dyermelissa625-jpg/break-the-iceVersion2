@@ -32,7 +32,7 @@ export default function LoginScreen({ navigation }: Props) {
         return;
       }
       if (data.user.profileComplete) {
-        navigation.replace('Home', { user: data.user });
+        navigation.replace('Home', { user: {...data.user, token: data.token}});
       } else {
         navigation.replace('Subjects', { token: data.token, userId: data.user.user_id });
       }

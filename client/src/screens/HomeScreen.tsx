@@ -14,11 +14,11 @@ export default function HomeScreen({ route }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Break the Ice 🧊</Text>
-      <Text style={styles.username}>@{user.username}</Text>
-      <Text style={styles.subtitle}>Ready to meet someone new?</Text>
+      <Text style={styles.title}>Break the Ice </Text>
+      <Text style={styles.username}>hello {user.username}</Text>
+      <Text style={styles.subtitle}>Home screen to come</Text>
       <TouchableOpacity style={styles.button}>
-        <Text style={styles.buttonText}>Match Me ❄️</Text>
+        <Text style={styles.buttonText}>Match Me </Text>
       </TouchableOpacity>
     </View>
   );
