@@ -3,13 +3,14 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'reac
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../App';
+import { connectSocket } from '../utils/socket';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Register'>;
   route: RouteProp<RootStackParamList, 'Register'>;
 };
 
-const API_URL = 'http://localhost:5002';
+const API_URL = 'http://172.18.173.126:5002';
 
 export default function RegisterScreen({ navigation }: Props) {
   const [username, setUsername] = useState('');
@@ -52,6 +53,7 @@ export default function RegisterScreen({ navigation }: Props) {
         Alert.alert('Error', data.error);
         return;
       }
+      connectSocket(data.token);
       navigation.replace('Subjects', { token: data.token, userId: data.user.user_id });
     } catch (err) {
       Alert.alert('Error', 'Could not connect to server');

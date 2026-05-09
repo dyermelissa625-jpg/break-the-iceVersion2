@@ -1,9 +1,13 @@
 const express = require('express');
 const authenticateToken = require('../middleware/auth');
-const {joinQueue, leaveQueue} = require('../controllers/matchController');
+const createMatchController = require('../controllers/matchController');
 
-const router = express.Router();
-router.post('/queue', authenticateToken, joinQueue);
-router.delete('/queue', authenticateToken, leaveQueue);
+const createMatchRouter = io =>{
+    const { joinQueue, leaveQueue } = createMatchController(io);
+    const router = express.Router();
+    router.post('/queue', authenticateToken, joinQueue);
+    router.delete('/queue', authenticateToken, leaveQueue);
+    return router
+}
 
-module.exports = router;
+module.exports = createMatchRouter;

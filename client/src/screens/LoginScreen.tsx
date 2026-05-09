@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../App';
+import SpaceBackground from './SpaceBackground';
+import { connectSocket } from '../utils/socket';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Login'>;
 };
 
-const API_URL = 'http://localhost:5002';
+const API_URL = 'http://172.18.173.126:5002';
 
 export default function LoginScreen({ navigation }: Props) {
   const [username, setUsername] = useState('');
@@ -31,6 +33,7 @@ export default function LoginScreen({ navigation }: Props) {
         Alert.alert('Error', data.error);
         return;
       }
+      connectSocket(data.token);
       if (data.user.profileComplete) {
         navigation.replace('Home', { user: {...data.user, token: data.token}});
       } else {
@@ -45,6 +48,7 @@ export default function LoginScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
+      <SpaceBackground />
       <Text style={styles.title}>Welcome Back</Text>
       <TextInput
         style={styles.input}
