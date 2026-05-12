@@ -3,7 +3,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const redisClient = require('./config/redis');
-
+require('dotenv').config({ override: false });
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 
