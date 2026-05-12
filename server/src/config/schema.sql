@@ -1,12 +1,12 @@
 -- Database: breaktheice
+-- Last updated: May 2026
 
 CREATE TABLE users (
   user_id SERIAL PRIMARY KEY,
   username VARCHAR(50) UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   age INT CHECK (age BETWEEN 13 AND 19),
-  is_online BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  is_online BOOLEAN DEFAULT FALSE
 );
 
 CREATE TABLE matches (
@@ -30,16 +30,16 @@ CREATE TABLE interests (
 );
 
 CREATE TABLE user_subjects (
-  user_id INT,
-  subject_id INT,
+  user_id INT NOT NULL,
+  subject_id INT NOT NULL,
   PRIMARY KEY (user_id, subject_id),
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (subject_id) REFERENCES subjects(subject_id) ON DELETE CASCADE
 );
 
 CREATE TABLE user_interests (
-  user_id INT,
-  interest_id INT,
+  user_id INT NOT NULL,
+  interest_id INT NOT NULL,
   PRIMARY KEY (user_id, interest_id),
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
   FOREIGN KEY (interest_id) REFERENCES interests(interest_id) ON DELETE CASCADE
@@ -62,8 +62,7 @@ CREATE TABLE banned_words (
   word VARCHAR(50) UNIQUE NOT NULL
 );
 
---inserted subjects and interests 05/05
-
+-- Seed: IB Subjects
 INSERT INTO subjects (subject_name) VALUES
 ('English A: Language & Literature HL'),
 ('English A: Language & Literature SL'),
@@ -119,14 +118,59 @@ INSERT INTO subjects (subject_name) VALUES
 ('Visual Arts HL'),
 ('Visual Arts SL');
 
+-- Seed: Interests
 INSERT INTO interests (interest_name) VALUES
-('Digital Art'), ('Photography'), ('Video Editing'),
-('Fashion'), ('Reading'), ('Journaling'),
-('Music Production'), ('Singing'), ('Anime'),
-('Gaming'), ('Pop Music'), ('Rock Music'),
-('K-Pop'), ('Hip Hop'), ('LoFi'), ('Jazz'),
-('Badminton'), ('Football'), ('Gym'), ('Golf'),
-('Baseball'), ('Swimming'), ('Running'), ('Dance'),
-('Cycling'), ('Tennis'), ('Cricket'), ('Café Hopping'),
-('Cinema'), ('Travelling'), ('Volunteering'),
-('Cooking'), ('Baking'), ('Fishing'), ('Repo');
+('Digital Art'),
+('Photography'),
+('Video Editing'),
+('Fashion'),
+('Reading'),
+('Journaling'),
+('Music Production'),
+('Singing'),
+('Anime'),
+('Gaming'),
+('Pop Music'),
+('Rock Music'),
+('K-Pop'),
+('Hip Hop'),
+('LoFi'),
+('Jazz'),
+('Badminton'),
+('Football'),
+('Gym'),
+('Golf'),
+('Baseball'),
+('Swimming'),
+('Running'),
+('Dance'),
+('Cycling'),
+('Tennis'),
+('Cricket'),
+('Cafe Hopping'),
+('Cinema'),
+('Travelling'),
+('Volunteering'),
+('Cooking'),
+('Baking'),
+('Fishing'),
+('Repo');
+
+-- Seed: Word Bank
+INSERT INTO word_bank (word, difficulty_level) VALUES
+('fire', 'easy'), ('rain', 'easy'), ('love', 'easy'), ('night', 'easy'), ('heart', 'easy'),
+('home', 'easy'), ('run', 'easy'), ('blue', 'easy'), ('gold', 'easy'), ('wild', 'easy'),
+('dream', 'easy'), ('fall', 'easy'), ('shine', 'easy'), ('stay', 'easy'), ('burn', 'easy'),
+('dance', 'easy'), ('cry', 'easy'), ('fly', 'easy'), ('dark', 'easy'), ('light', 'easy'),
+('sky', 'easy'), ('road', 'easy'), ('lost', 'easy'), ('free', 'easy'), ('high', 'easy'),
+('cold', 'easy'), ('sun', 'easy'), ('moon', 'easy'), ('star', 'easy'), ('wave', 'easy'),
+('storm', 'medium'), ('broken', 'medium'), ('shadow', 'medium'), ('ghost', 'medium'), ('roses', 'medium'),
+('ocean', 'medium'), ('thunder', 'medium'), ('rivers', 'medium'), ('bleeding', 'medium'), ('fading', 'medium'),
+('chains', 'medium'), ('scars', 'medium'), ('empty', 'medium'), ('angels', 'medium'), ('demons', 'medium'),
+('blood', 'medium'), ('smoke', 'medium'), ('stone', 'medium'), ('mirror', 'medium'), ('glass', 'medium'),
+('friday', 'medium'), ('summer', 'medium'), ('winter', 'medium'), ('lonely', 'medium'), ('forever', 'medium'),
+('memories', 'medium'), ('silence', 'medium'), ('gravity', 'medium'), ('electric', 'medium'), ('neon', 'medium'),
+('paradise', 'hard'), ('gasoline', 'hard'), ('ammunition', 'hard'), ('hurricane', 'hard'), ('avalanche', 'hard'),
+('radioactive', 'hard'), ('bulletproof', 'hard'), ('hallelujah', 'hard'), ('seventeen', 'hard'), ('california', 'hard'),
+('telephone', 'hard'), ('criminal', 'hard'), ('beautiful', 'hard'), ('wonderwall', 'hard'), ('photograph', 'hard'),
+('superstar', 'hard'), ('dangerous', 'hard'), ('invisible', 'hard'), ('renaissance', 'hard'), ('cemeteries', 'hard');
