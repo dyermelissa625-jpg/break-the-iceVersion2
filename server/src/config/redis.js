@@ -1,5 +1,5 @@
 const { createClient } = require('redis');
-require('dotenv').config({ override: false });
+
 
 console.log('REDIS_URL:', process.env.REDIS_URL);
 
