@@ -11,6 +11,8 @@ import SongAssociationScreen from './src/screens/games/SongAssociationScreen';
 import TruthOrDareScreen from './src/screens/games/TruthOrDareScreen';
 import TwoTruthsScreen from './src/screens/games/TwoTruthsScreen';
 import LinkMazeScreen from './src/screens/games/LinkMazeScreen';
+import WaitingScreen from './src/screens/WaitingScreen';
+import MatchFoundScreen from './src/screens/MatchFoundScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -19,10 +21,12 @@ export type RootStackParamList = {
   Subjects: { token: string; userId: number };
   Interests: { token: string; userId: number };
   Home: { user: any };
-  SongAssociation: { opponent: any; roomId: string; token: string };
+  SongAssociation: { opponent: any; roomId: string; token: string;userId:number };
   TruthOrDare: { opponent: any; roomId: string; token: string };
   TwoTruths: { opponent: any; roomId: string; token: string };
   LinkMaze: { opponent: any; roomId: string; token: string };
+  Waiting: { token: string; userId: number; user: any };
+  MatchFound: { opponent: any; sharedInterests: number; game: string; roomId: string; token: string; userId: number; user: any };
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -41,6 +45,8 @@ export default function App() {
         <Stack.Screen name="TruthOrDare" component={TruthOrDareScreen} />
         <Stack.Screen name="TwoTruths" component={TwoTruthsScreen} />
         <Stack.Screen name="LinkMaze" component={LinkMazeScreen} />
+        <Stack.Screen name="Waiting" component={WaitingScreen} />
+        <Stack.Screen name="MatchFound" component={MatchFoundScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

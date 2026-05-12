@@ -10,7 +10,7 @@ type Props = {
   route: RouteProp<RootStackParamList, 'Register'>;
 };
 
-const API_URL = 'http://172.18.173.126:5002';
+const API_URL = 'http://localhost:5002';
 
 export default function RegisterScreen({ navigation }: Props) {
   const [username, setUsername] = useState('');

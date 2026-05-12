@@ -1,6 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 
-const SERVER_URL = 'http://172.18.173.126:5002';
+const SERVER_URL = 'http://localhost:5002';
 
 let socket: Socket | null = null;
 

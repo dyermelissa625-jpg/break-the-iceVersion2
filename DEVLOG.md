@@ -42,3 +42,78 @@
   - Interest selection screen
   - Login screen
   - Home screen
+
+
+## Session 2 — [today's date]
+
+### Goals
+- [x] Redis setup and configuration
+- [x] Matching algorithm with Redis SINTER
+- [x] Socket.io installed and running
+- [x] Game screen built
+- [ ] Socket authentication — next session
+- [ ] Real-time game rooms — next session
+- [ ] Song Association — next session
+
+### What we built
+- Redis queue system for matchmaking
+- Cosine-style interest matching using Redis SINTER
+- joinQueue and leaveQueue endpoints (protected)
+- Socket.io server running on same port as Express
+- GameScreen with prompts for all 4 games
+- Game folders created for future individual game screens
+
+### Decisions made
+- Simulated match for single device testing
+- Socket.io real-time layer deferred to next session
+- Song Association will use Genius API via server (key protected)
+- Game mode voting — unanimous = that mode, split = random
+
+### Next session
+- Socket authentication (JWT → socketId stored in Redis)
+- Real-time matchmaking via sockets
+- Song Association game with Genius API
+- Game room infrastructure
+
+## Session 3 — [today's date]
+
+### Goals
+- [x] Socket.io server setup with http server
+- [x] Socket authentication (JWT → socketId stored in Redis)
+- [x] Socket connects and authenticates on login
+- [x] Real-time matchmaking via sockets
+- [x] match:found emitted to correct players
+- [x] Both players navigate to correct game screen
+- [x] Placeholder game screens created
+- [x] Full match flow tested and working end to end
+
+### What we built
+- Socket.io attached to http server in server.js
+- Socket authentication — JWT verified on connect, userId → socketId stored in Redis
+- Socket utility file on client (connectSocket, getSocket, disconnectSocket)
+- Updated matchController to use dependency injection pattern for io
+- match:found event emitted to both players' sockets on match
+- Both players join shared Socket.io room keyed by matchId
+- HomeScreen useEffect listens for match:found and routes to correct game
+- Four placeholder game screens (SongAssociation, TruthOrDare, TwoTruths, LinkMaze)
+- Fixed queue persistence — users stay in queue until matched
+
+### Tested
+- Health endpoint ✅
+- Socket connection and authentication ✅
+- Queue endpoint ✅
+- Full match flow with simulator + curl ✅
+- Correct opponent username on each side ✅
+
+### Decisions made
+- Queue is persistent — users stay until matched, not removed on no match
+- Socket emits to whoever has a socket (handles curl/no-socket testing)
+- Each game is its own screen, no single GameScreen router
+- Dev builds via EAS deferred — testing via iOS simulator + curl
+
+### Next session
+- Song Association game with Genius API
+- Game mode voting (simultaneous vs chain)
+- 15 second timer synced between both players
+- Truth or Dare game mechanics
+- Two Truths One Lie game mechanics

@@ -18,5 +18,7 @@ app.get('/health', (req, res) => {
 const profileRoutes = require('./routes/profile');
 app.use('/api', profileRoutes);
 
+const gamesRoutes = require("./routes/songAssociation");
+app.use("/api/games", gamesRoutes);
 
 module.exports = app;

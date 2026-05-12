@@ -3,74 +3,27 @@ import { View, Text, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } fr
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../App';
-import {getSocket} from '../utils/socket';
+import { getSocket } from '../utils/socket';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Home'>;
   route: RouteProp<RootStackParamList, 'Home'>;
 };
 
-const API_URL = 'http://172.18.173.126:5002';
+const API_URL = 'http://localhost:5002';
 
 export default function HomeScreen({ navigation, route }: Props) {
   const { user } = route.params;
   const [loading, setLoading] = useState(false);
-  useEffect(() => {
-  const socket = getSocket()
 
-  if (!socket) return
 
-  socket.on('match:found', ({ opponent, game, roomId }) => {
-    const gameRoutes: Record<string, keyof RootStackParamList> = {
-      'Song Association': 'SongAssociation',
-      'Truth or Dare': 'TruthOrDare',
-      '2 Truths 1 lie': 'TwoTruths',
-      'Link Maze': 'LinkMaze',
-    };
-    const screen = gameRoutes[game];
-    navigation.navigate(screen as any, { opponent, roomId, token: user.token });
+  const handleMatch = () => {
+    navigation.navigate('Waiting', {
+    token: user.token,
+    userId: user.user_id,
+    user,
   });
-  
-  return () => {
-    socket.off('match:found')
-  }
-}, [navigation, user.token])
-
-  const handleMatch = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(`${API_URL}/api/match/queue`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.token}`,
-        },
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        Alert.alert('Error', data.error);
-        return;
-      }
-
-      if (!data.matched) {
-        Alert.alert('No match yet', data.message);
-        return;
-      }
-
-      navigation.navigate('Game', {
-        opponent: data.opponent,
-        game: data.game,
-        sharedInterests: data.sharedInterests,
-        token: user.token,
-      });
-
-    } catch (err) {
-      Alert.alert('Error', 'Could not connect to server');
-    } finally {
-      setLoading(false);
-    }
-  };
+};
 
   return (
     <View style={styles.container}>

@@ -1,7 +1,9 @@
 const pool = require('../config/db');
 const redisClient = require('../config/redis');
+const {createGameRoom} = require('../services/gameService')
 
-const games = ['2 Truths 1 lie', 'Song Association', 'Truth or Dare','Link Maze'];
+//const games = ['2 Truths 1 lie', 'Song Association', 'Truth or Dare','Link Maze'];
+const games = ['Song Association'];
 
 const createMatchController = (io) => {
     const joinQueue = async (req, res) => {
@@ -62,17 +64,20 @@ const createMatchController = (io) => {
             console.log('Opponent socket:', opponentSocketId);
 
             const roomId = `room:${userId}:${bestMatch}`;
+            await createGameRoom(roomId, userId, parseInt(bestMatch));
 
             // build payloads
             const payloadForUser = {
                 opponent: { username: opponent.username },
                 game,
-                roomId
+                roomId,
+                sharedInterests: bestScore,
             };
             const payloadForOpponent = {
                 opponent: { username: currentUser.username },
                 game,
-                roomId
+                roomId,
+                sharedInterests: bestScore,
             };
 
             // emit to whoever has a socket
