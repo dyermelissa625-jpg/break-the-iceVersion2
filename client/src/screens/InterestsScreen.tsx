@@ -9,7 +9,7 @@ type Props = {
   route: RouteProp<RootStackParamList, 'Interests'>;
 };
 
-const API_URL = 'http://localhost:5002';
+const API_URL = 'http://endearing-abundance-production-590a.up.railway.app';
 
 export default function InterestsScreen({ navigation, route }: Props) {
   const { token, userId } = route.params;

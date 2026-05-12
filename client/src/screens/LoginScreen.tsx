@@ -9,7 +9,7 @@ type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Login'>;
 };
 
-const API_URL = 'http://localhost:5002';
+const API_URL = 'http://endearing-abundance-production-590a.up.railway.app';
 
 export default function LoginScreen({ navigation }: Props) {
   const [username, setUsername] = useState('');
