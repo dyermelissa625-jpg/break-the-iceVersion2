@@ -42,16 +42,11 @@ function Constellations({
       const dx = a.x - b.x;
       const dy = a.y - b.y;
 
-      const distance = Math.sqrt(
-        dx * dx + dy * dy,
-      );
+      const distance = Math.sqrt(dx * dx + dy * dy);
 
       if (distance < CONNECTION_DISTANCE) {
         const opacity =
-          (1 -
-            distance /
-              CONNECTION_DISTANCE) *
-          0.18;
+          (1 - distance / CONNECTION_DISTANCE) * 0.18;
 
         lines.push(
           <Line
@@ -81,7 +76,7 @@ function Constellations({
 }
 
 //
-// STAR
+// STAR PARTICLE
 //
 function FrostParticle({
   x,
@@ -210,7 +205,9 @@ function FrostParticle({
             width: size,
             height: size,
             borderRadius: size / 2,
+
             opacity,
+
             transform: [
               { translateX: driftX },
               { translateY: driftY },
@@ -245,17 +242,22 @@ export default function SpaceBackground() {
   return (
     <LinearGradient
       colors={[
-        '#0D1E36',
-        '#07101E',
-        '#040E1A',
+        '#020412',
+        '#081427',
+        '#102542',
+        '#1A3B5C',
+        '#0B1B33',
+        '#030611',
       ]}
-      locations={[0, 0.52, 1]}
+      locations={[0, 0.18, 0.42, 0.62, 0.82, 1]}
+      start={{ x: 0.2, y: 0 }}
+      end={{ x: 0.8, y: 1 }}
       style={StyleSheet.absoluteFill}
     >
-      <Constellations
-        particles={particles}
-      />
+      {/* CONSTELLATIONS */}
+      <Constellations particles={particles} />
 
+      {/* STARS */}
       {particles.map((p, i) => (
         <FrostParticle
           key={i}
@@ -272,5 +274,15 @@ const styles = StyleSheet.create({
   particle: {
     position: 'absolute',
     backgroundColor: colors.ice,
+
+    shadowColor: '#BFE9FF',
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
+    shadowOpacity: 0.9,
+    shadowRadius: 6,
+
+    elevation: 8,
   },
 });

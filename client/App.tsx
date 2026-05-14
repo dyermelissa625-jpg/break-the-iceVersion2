@@ -13,6 +13,8 @@ import TwoTruthsScreen from './src/screens/games/TwoTruthsScreen';
 import LinkMazeScreen from './src/screens/games/LinkMazeScreen';
 import WaitingScreen from './src/screens/WaitingScreen';
 import MatchFoundScreen from './src/screens/MatchFoundScreen';
+import OnboardingScreen from './src/screens/OnboardingScreen';
+import { useFonts, SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -27,11 +29,21 @@ export type RootStackParamList = {
   LinkMaze: { opponent: any; roomId: string; token: string };
   Waiting: { token: string; userId: number; user: any };
   MatchFound: { opponent: any; sharedInterests: number; game: string; roomId: string; token: string; userId: number; user: any };
+  Onboarding: { token: string; userId: number };
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    'SpaceMono-Regular':
+      SpaceMono_400Regular,
+    'SpaceMono-Bold':
+      SpaceMono_700Bold,
+  });
+  if (!fontsLoaded) {
+    return null;
+  }
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -47,6 +59,7 @@ export default function App() {
         <Stack.Screen name="LinkMaze" component={LinkMazeScreen} />
         <Stack.Screen name="Waiting" component={WaitingScreen} />
         <Stack.Screen name="MatchFound" component={MatchFoundScreen} />
+        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

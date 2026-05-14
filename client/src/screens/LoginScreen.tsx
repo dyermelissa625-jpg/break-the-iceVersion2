@@ -4,6 +4,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../../App';
 import SpaceBackground from './SpaceBackground';
 import { connectSocket } from '../utils/socket';
+import { globalStyles } from '../globalStyles';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Login'>;
@@ -47,11 +48,11 @@ export default function LoginScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={globalStyles.container}>
       <SpaceBackground />
-      <Text style={styles.title}>Welcome Back</Text>
+      <Text style={globalStyles.title}>Welcome Back</Text>
       <TextInput
-        style={styles.input}
+        style={globalStyles.input}
         placeholder="Username"
         placeholderTextColor="#888"
         value={username}
@@ -59,18 +60,18 @@ export default function LoginScreen({ navigation }: Props) {
         autoCapitalize="none"
       />
       <TextInput
-        style={styles.input}
+        style={globalStyles.input}
         placeholder="Password"
         placeholderTextColor="#888"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
       />
-      <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
-        <Text style={styles.buttonText}>{loading ? 'Logging in...' : 'Login'}</Text>
+      <TouchableOpacity style={globalStyles.button} onPress={handleLogin} disabled={loading}>
+        <Text style={globalStyles.buttonText}>{loading ? 'Logging in...' : 'Login'}</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => navigation.navigate('Register', { username: '' })}>
-        <Text style={styles.link}>Don't have an account? Register</Text>
+        <Text style={globalStyles.link}>Don't have an account? Register</Text>
       </TouchableOpacity>
     </View>
   );

@@ -4,6 +4,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../App';
 import { connectSocket } from '../utils/socket';
+import SpaceBackground from './SpaceBackground';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Register'>;
@@ -54,7 +55,7 @@ export default function RegisterScreen({ navigation }: Props) {
         return;
       }
       connectSocket(data.token);
-      navigation.replace('Subjects', { token: data.token, userId: data.user.user_id });
+      navigation.replace('Onboarding', { token: data.token, userId: data.user.user_id });
     } catch (err) {
       Alert.alert('Error', 'Could not connect to server');
     } finally {
@@ -64,6 +65,7 @@ export default function RegisterScreen({ navigation }: Props) {
 
   return (
     <View style={styles.container}>
+      <SpaceBackground/>
       <Text style={styles.title}>Create Account</Text>
 
       <TouchableOpacity style={styles.generateButton} onPress={generateUsername} disabled={loading}>

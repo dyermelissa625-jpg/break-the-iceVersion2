@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Animated } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../App';
+import SpaceBackground from './SpaceBackground';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'MatchFound'>;

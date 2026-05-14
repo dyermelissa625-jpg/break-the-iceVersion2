@@ -1,6 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 
-const SERVER_URL = 'http://endearing-abundance-production-590a.up.railway.app';
+const SERVER_URL = 'https://endearing-abundance-production-590a.up.railway.app';
 
 let socket: Socket | null = null;
 

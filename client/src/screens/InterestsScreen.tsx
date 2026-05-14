@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, FlatList, Alert } from 'react
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../App';
+import SpaceBackground from './SpaceBackground';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Interests'>;
@@ -66,6 +67,7 @@ export default function InterestsScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.container}>
+      <SpaceBackground/>
       <Text style={styles.title}>Pick Your Interests</Text>
       <Text style={styles.subtitle}>{selected.length} selected (min 5, max 10)</Text>
       <FlatList

@@ -24,7 +24,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.breaktheice.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -37,6 +38,12 @@
         "projectId": "ac7d09b6-f278-4b12-b7f8-aedb8e998441"
       }
     },
-    "owner": "dyer_melissa"
+    "owner": "dyer_melissa",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ac7d09b6-f278-4b12-b7f8-aedb8e998441"
+    }
   }
 }
