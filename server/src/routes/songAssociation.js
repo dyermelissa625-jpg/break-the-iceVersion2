@@ -9,7 +9,6 @@ const {
 
 router.get(
   "/search-song",
-  auth,
   searchSongs
 );
 
