@@ -136,4 +136,4 @@ const createMatchController = (io) => {
     return { joinQueue, leaveQueue };
 };
 
-module.exports = {createMatchController};
+module.exports = createMatchController;
