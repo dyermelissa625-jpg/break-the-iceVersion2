@@ -65,6 +65,39 @@ async function searchSpotifySong(songTitle, artistName) {
   };
 }
 
+async function searchSpotifyTracks(query) {
+  const token = await getSpotifyToken();
+
+  const response = await axios.get(
+    "https://api.spotify.com/v1/search",
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      params: {
+        q: query,
+        type: "track",
+        limit: 8,
+      },
+      timeout: 5000,
+    }
+  );
+
+  return response.data.tracks.items.map(track => ({
+    id: track.id,
+    songTitle: track.name,
+    artistName: track.artists
+      .map(a => a.name)
+      .join(", "),
+
+    albumArt:
+      track.album.images?.[0]?.url || null,
+
+    previewUrl: track.preview_url,
+  }));
+}
+
 module.exports = {
   searchSpotifySong,
+  searchSpotifyTracks,
 };

@@ -1,4 +1,4 @@
-const { searchSpotifySong } = require("../services/spotifyService");
+const { searchSpotifySong, searchSpotifyTracks } = require("../services/spotifyService");
 const { getSongLyrics } = require("../services/lyricsService");
 const {
   containsWholeWord,
@@ -113,6 +113,32 @@ if (!spotifySong) {
   }
 }
 
+async function searchSongs(req, res) {
+  try {
+    const { q } = req.query;
+
+    if (!q || q.trim().length < 2) {
+      return res.json([]);
+    }
+
+    const results =
+      await searchSpotifyTracks(q);
+
+    return res.json(results);
+
+  } catch (error) {
+    console.error(
+      "[searchSongs]",
+      error.message
+    );
+
+    return res.status(500).json({
+      error: "Failed to search songs",
+    });
+  }
+}
+
 module.exports = {
   verifySong,
+  searchSongs,
 };
