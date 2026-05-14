@@ -55,13 +55,18 @@ io.on('connection', (socket) => {
       socket.emit('error', { message: 'Failed to submit song' });
     }
   });
-
   socket.on('disconnect', async () => {
     console.log('Socket disconnected: ', socket.id);
+
     if (socket.userId) {
-      await redisClient.del(`socket:${socket.userId}`);
+      const currentSocket = await redisClient.get(`socket:${socket.userId}`);
+
+      if (currentSocket === socket.id) {
+        await redisClient.del(`socket:${socket.userId}`);
+      }
     }
   });
+
 });
 
 const PORT = process.env.PORT || 5002;

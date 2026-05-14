@@ -57,9 +57,25 @@ export default function WaitingScreen({ navigation, route }: Props) {
     ).start();
   }, []);
 
-  // join queue on mount
+ //authenticate token and then join queue
   useEffect(() => {
-    joinQueue();
+    const socket = getSocket();
+
+    if (!socket) return;
+
+    socket.emit('authenticate', token);
+
+    socket.once('authenticated', async ({ success }) => {
+      if (success) {
+        await joinQueue();
+      } else {
+        console.error('Socket authentication failed');
+      }
+    });
+
+    return () => {
+      socket.off('authenticated');
+    };
   }, []);
 
   // listen for match found
@@ -98,6 +114,14 @@ export default function WaitingScreen({ navigation, route }: Props) {
 
       if (data.matched) {
         // socket event handles navigation
+        navigation.replace('MatchFound', {
+        opponent: data.opponent,
+        game: data.game,
+        roomId: data.roomId,
+        sharedInterests: data.sharedInterests,
+        token,
+        userId,
+        user,});
       }
     } catch (err) {
       console.error('Queue error:', err);

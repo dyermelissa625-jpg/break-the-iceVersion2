@@ -58,12 +58,19 @@ const createMatchController = (io) => {
             const userResult = await pool.query('SELECT username FROM users WHERE user_id = $1', [userId]);
             const currentUser = userResult.rows[0];
 
+            const matchKey = `match:${[userId, parseInt(bestMatch)].sort((a, b) => a - b).join(':')}`;
+            const acquired = await redisClient.set(matchKey, '1', {NX: true,EX: 30,});
+            if (!acquired) {
+                return res.json({matched: false,message: 'Match already processing',});}
+
+    
             const userSocketId = await redisClient.get(`socket:${userId}`);
             const opponentSocketId = await redisClient.get(`socket:${bestMatch}`);
             console.log('User socket:', userSocketId);
             console.log('Opponent socket:', opponentSocketId);
 
-            const roomId = `room:${userId}:${bestMatch}`;
+            const sortedIds = [userId, parseInt(bestMatch)].sort((a, b) => a - b);
+            const roomId = `room:${sortedIds[0]}:${sortedIds[1]}`;
             await createGameRoom(roomId, userId, parseInt(bestMatch));
 
             // build payloads
@@ -103,6 +110,7 @@ const createMatchController = (io) => {
                 matched: true,
                 opponent: { username: opponent.username },
                 game,
+                roomID,
                 sharedInterests: bestScore,
             });
 
@@ -128,4 +136,4 @@ const createMatchController = (io) => {
     return { joinQueue, leaveQueue };
 };
 
-module.exports = createMatchController;
+module.exports = {createMatchController};
