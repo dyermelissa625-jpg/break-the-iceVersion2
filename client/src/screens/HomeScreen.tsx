@@ -68,15 +68,20 @@ export async function getMoodLog(
  
 const NAV_H = Platform.OS === 'ios' ? 80 : 60;
  
-function BottomNav() {
+function BottomNav({ navigation, user }: { navigation: any; user: any }) {
   const tabs = [
-    { Icon: Home,     label: 'HOME'     },
-    { Icon: User,     label: 'PROFILE'  },
+    { Icon: Home, label: 'HOME' },
+    { Icon: User, label: 'PROFILE' },
     { Icon: Settings, label: 'SETTINGS' },
   ] as const;
- 
+
   const [active, setActive] = useState(0);
- 
+
+  const handlePress = (i: number) => {
+    setActive(i);
+    if (i === 1) navigation.navigate('Profile', { user });
+  };
+
   return (
     <View style={nav.bar}>
       <View style={nav.inner}>
@@ -87,13 +92,9 @@ function BottomNav() {
               key={label}
               style={nav.tab}
               activeOpacity={0.7}
-              onPress={() => setActive(i)}
+              onPress={() => handlePress(i)}
             >
-              <Icon
-                size={20}
-                color={on ? '#90c8f0' : 'rgba(140,200,255,0.3)'}
-                strokeWidth={on ? 2 : 1.5}
-              />
+              <Icon size={20} color={on ? '#90c8f0' : 'rgba(140,200,255,0.3)'} strokeWidth={on ? 2 : 1.5} />
               <Text style={[nav.label, on && nav.labelOn]}>{label}</Text>
             </TouchableOpacity>
           );
@@ -138,7 +139,7 @@ export default function HomeScreen({ navigation, route }: Props) {
           <Text style={globalStyles.buttonText}>Match Me</Text>
         </TouchableOpacity>
       )}
-      <BottomNav></BottomNav>
+      <BottomNav navigation={navigation} user={user} />
     </View>
   );
 }

@@ -23,7 +23,7 @@ import { COLORS, globalStyles } from '../../globalStyles';
 import { ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 
 const API_URL =
-  'http://endearing-abundance-production-590a.up.railway.app';
+  'https://endearing-abundance-production-590a.up.railway.app';
 
 type Props = {
   route: RouteProp<RootStackParamList, 'SongAssociation'>;

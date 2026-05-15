@@ -15,6 +15,7 @@ import WaitingScreen from './src/screens/WaitingScreen';
 import MatchFoundScreen from './src/screens/MatchFoundScreen';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import { useFonts, SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
+import ProfileScreen from './src/screens/ProfileScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -30,6 +31,7 @@ export type RootStackParamList = {
   Waiting: { token: string; userId: number; user: any };
   MatchFound: { opponent: any; sharedInterests: number; game: string; roomId: string; token: string; userId: number; user: any };
   Onboarding: { token: string; userId: number };
+  Profile: { user: any };
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -60,6 +62,7 @@ export default function App() {
         <Stack.Screen name="Waiting" component={WaitingScreen} />
         <Stack.Screen name="MatchFound" component={MatchFoundScreen} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        <Stack.Screen name="Profile" component={ProfileScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

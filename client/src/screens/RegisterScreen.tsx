@@ -70,17 +70,17 @@ export default function RegisterScreen({ navigation }: Props) {
       <Text style={globalStyles.title}>Create Account</Text>
 
       <TouchableOpacity style={globalStyles.button} onPress={generateUsername} disabled={loading}>
-        <Text style={styles.buttonText}>{loading ? 'Generating...' : 'Generate Username'}</Text>
+        <Text style={[globalStyles.buttonText, {marginBottom: 20}]}>{loading ? 'Generating...' : 'Generate Username'}</Text>
       </TouchableOpacity>
 
       {username ? (
-        <View style={styles.usernameBox}>
+        <View style={globalStyles.input}>
           <Text style={globalStyles.subtitle}>{username}</Text>
         </View>
       ) : null}
 
       <TextInput
-        style={styles.input}
+        style={globalStyles.input}
         placeholder="Age"
         placeholderTextColor="#888"
         value={age}
@@ -88,7 +88,7 @@ export default function RegisterScreen({ navigation }: Props) {
         keyboardType="numeric"
       />
       <TextInput
-        style={styles.input}
+        style={globalStyles.input}
         placeholder="Password"
         placeholderTextColor="#888"
         value={password}
@@ -96,18 +96,18 @@ export default function RegisterScreen({ navigation }: Props) {
         secureTextEntry
       />
       <TextInput
-        style={styles.input}
+        style={globalStyles.input}
         placeholder="Confirm Password"
         placeholderTextColor="#888"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         secureTextEntry
       />
-      <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading || !username}>
-        <Text style={styles.buttonText}>{loading ? 'Registering...' : 'Continue'}</Text>
+      <TouchableOpacity style={globalStyles.button} onPress={handleRegister} disabled={loading || !username}>
+        <Text style={globalStyles.buttonText}>{loading ? 'Registering...' : 'Continue'}</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-        <Text style={styles.link}>Already have an account? Login</Text>
+        <Text style={globalStyles.link}>Already have an account? Login</Text>
       </TouchableOpacity>
     </View>
   );

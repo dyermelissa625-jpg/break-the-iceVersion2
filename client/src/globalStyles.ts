@@ -97,19 +97,15 @@ export const globalStyles = StyleSheet.create({
   //
   button: {
     width: '100%',
-
     backgroundColor: COLORS.glassStrong,
-
     borderWidth: 1,
     borderColor: COLORS.border,
-
     paddingVertical: 16,
+    paddingBottom: 10,
     borderRadius: 22,
-
     alignItems: 'center',
-
     overflow: 'hidden',
-
+    marginBottom: 15, // ← add this
     shadowColor: '#7FD6FF',
     shadowOffset: {
       width: 0,
@@ -117,7 +113,6 @@ export const globalStyles = StyleSheet.create({
     },
     shadowOpacity: 0.35,
     shadowRadius: 12,
-
     elevation: 8,
   },
 

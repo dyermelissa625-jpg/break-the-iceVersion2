@@ -101,7 +101,7 @@ const handleSubmit = async (io, socket, roomId, userId, songTitle, artistName, a
     valid: verifyResult.valid,
     score: verifyResult.score,
     previewUrl: previewUrl||verifyResult.previewUrl || null,
-    albumArt: albumArt||erifyResult.albumArt || null,
+    albumArt: albumArt||verifyResult.albumArt || null,
   };
 
   const updatedSubmissions = { ...room.submissions, [userId]: submission };
@@ -168,9 +168,17 @@ if (room.mode === 'chain') {
 }
 
 // SIMULTANEOUS MODE
-const bothSubmitted =Object.keys(updatedSubmissions).length ===room.players.length;
+let roundFinished = false;
 
-if (!bothSubmitted) {
+if (room.mode === 'chain') {
+  roundFinished = true;
+} else {
+  roundFinished =
+    Object.keys(updatedSubmissions).length ===
+    room.players.length;
+}
+
+if (!roundFinished) {
   io.to(roomId).emit('game:player-submitted',{ userId });
   return;
 }
