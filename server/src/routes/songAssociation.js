@@ -9,13 +9,11 @@ const {
 
 router.get(
   "/search-song",
-  auth,
   searchSongs
 );
 
 router.post(
   "/verify-song",
-  auth,
   verifySong
 );
 
