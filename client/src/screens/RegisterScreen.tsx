@@ -5,6 +5,7 @@ import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../App';
 import { connectSocket } from '../utils/socket';
 import SpaceBackground from './SpaceBackground';
+import {globalStyles} from '../globalStyles';
 
 type Props = {
   navigation: StackNavigationProp<RootStackParamList, 'Register'>;
@@ -66,15 +67,15 @@ export default function RegisterScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
       <SpaceBackground/>
-      <Text style={styles.title}>Create Account</Text>
+      <Text style={globalStyles.title}>Create Account</Text>
 
-      <TouchableOpacity style={styles.generateButton} onPress={generateUsername} disabled={loading}>
+      <TouchableOpacity style={globalStyles.button} onPress={generateUsername} disabled={loading}>
         <Text style={styles.buttonText}>{loading ? 'Generating...' : 'Generate Username'}</Text>
       </TouchableOpacity>
 
       {username ? (
         <View style={styles.usernameBox}>
-          <Text style={styles.usernameText}>{username}</Text>
+          <Text style={globalStyles.subtitle}>{username}</Text>
         </View>
       ) : null}
 

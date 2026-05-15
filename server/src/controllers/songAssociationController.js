@@ -43,24 +43,9 @@ async function verifySong(req, res) {
         reason: "song title mismatch",
       });
     }
-if (!spotifySong) {
-      return res.status(404).json({
-        valid: false,
-        score: 0,
-        reason: "song not found on Spotify",
-      });
-    }
 
-    // Ensure titles are reasonably close
-    if (
-      !titlesMatch(songTitle, spotifySong.songTitle)
-    ) {
-      return res.status(400).json({
-        valid: false,
-        score: 0,
-        reason: "song title mismatch",
-      });
-    }
+
+
     // Fast path — title match
     if (
       containsWholeWord(

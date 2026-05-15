@@ -40,22 +40,33 @@ const handleVoteMode = async (io, socket, roomId, userId, vote) => {
 
   const currentWord = await getRandomWord();
 
+  const firstTurn =room.players[Math.floor(Math.random() * room.players.length)];
+
   await updateGameRoom(roomId, {
     mode: selectedMode,
     status: 'playing',
     currentWord,
     startTime: Date.now(),
+    currentTurn:
+      selectedMode === 'chain'
+        ? firstTurn
+        : null,
   });
   console.log('Both voted, emitting to room:', roomId);
   console.log('Mode:', selectedMode, 'Word:', currentWord);
     const sockets = await io.in(roomId).fetchSockets();
     console.log('Sockets in room:', sockets.map(s => s.id));
 
-  io.to(roomId).emit('game:mode-selected', { mode: selectedMode, currentWord });
+
+  io.to(roomId).emit('game:mode-selected', {mode: selectedMode,currentWord,currentTurn:
+    selectedMode === 'chain'
+      ? firstTurn
+      : null,
+});
 };
 
 // song submission 
-const handleSubmit = async (io, socket, roomId, userId, songTitle, artistName) => {
+const handleSubmit = async (io, socket, roomId, userId, songTitle, artistName, albumArt, previewUrl) => {
   const room = await getGameRoom(roomId);
   if (!room) {
     socket.emit('error', { message: 'Room not found' });
@@ -66,6 +77,10 @@ const handleSubmit = async (io, socket, roomId, userId, songTitle, artistName) =
     socket.emit('error', { message: 'Game not in progress' });
     return;
   }
+
+    if (room.mode === 'chain' && room.currentTurn !== userId) {
+    socket.emit('error', {message: 'Not your turn',});
+    return;}
 
   // verify the song contains the current word
   const mockReq = {
@@ -85,8 +100,8 @@ const handleSubmit = async (io, socket, roomId, userId, songTitle, artistName) =
     artistName: verifyResult.artistName || artistName,
     valid: verifyResult.valid,
     score: verifyResult.score,
-    previewUrl: verifyResult.previewUrl || null,
-    albumArt: verifyResult.albumArt || null,
+    previewUrl: previewUrl||verifyResult.previewUrl || null,
+    albumArt: albumArt||erifyResult.albumArt || null,
   };
 
   const updatedSubmissions = { ...room.submissions, [userId]: submission };
@@ -102,46 +117,121 @@ const handleSubmit = async (io, socket, roomId, userId, songTitle, artistName) =
     scores: updatedScores,
   });
 
-  // check if both players submitted
-  const bothSubmitted = Object.keys(updatedSubmissions).length === room.players.length;
 
-  if (!bothSubmitted) {
-    // notify room one player submitted
-    io.to(roomId).emit('game:player-submitted', { userId });
-    return;
-  }
-
-  // both submitted — emit results
+// CHAIN MODE
+if (room.mode === 'chain') {
+  const currentPlayerSubmission = updatedSubmissions[userId];
+  const titleWords =currentPlayerSubmission.songTitle.trim().split(/\s+/);
+  const nextWord =titleWords[titleWords.length - 1].replace(/[^\w]/g, '').toLowerCase();
+  const nextPlayer =room.players.find((id) => id !== userId);
   io.to(roomId).emit('game:result', {
     submissions: updatedSubmissions,
     scores: updatedScores,
     word: room.currentWord,
+    nextWord,
+    currentTurn: nextPlayer,
   });
+  const nextRoundNumber =room.round + 1;
+  if (nextRoundNumber > 10) {
+    await updateGameRoom(roomId, {
+      status: 'finished',
+      scores: updatedScores,
+    });
 
-  // check if 5 minutes is up
-  const fiveMinutes = 5 * 60 * 1000;
-  const timeElapsed = Date.now() - room.startTime;
+    io.to(roomId).emit('game:end', {
+      scores: updatedScores,
+    });
 
-  if (timeElapsed >= fiveMinutes) {
-    await updateGameRoom(roomId, { status: 'finished' });
-    io.to(roomId).emit('game:end', { scores: updatedScores });
     return;
   }
 
-  // start next round after 5 seconds
   setTimeout(async () => {
-    const nextWord = await getRandomWord();
+
     await updateGameRoom(roomId, {
       currentWord: nextWord,
       submissions: {},
-      round: room.round + 1,
-    });
-    io.to(roomId).emit('game:next-round', {
-      word: nextWord,
-      round: room.round + 1,
+      round: nextRoundNumber,
+      currentTurn: nextPlayer,
       scores: updatedScores,
     });
-  }, 5000);
-};
 
+    io.to(roomId).emit('game:next-round', {
+      word: nextWord,
+      round: nextRoundNumber,
+      scores: updatedScores,
+      currentTurn: nextPlayer,
+    });
+
+  }, 5000);
+
+  return;
+}
+
+// SIMULTANEOUS MODE
+const bothSubmitted =Object.keys(updatedSubmissions).length ===room.players.length;
+
+if (!bothSubmitted) {
+  io.to(roomId).emit('game:player-submitted',{ userId });
+  return;
+}
+
+io.to(roomId).emit('game:result', {
+  submissions: updatedSubmissions,
+  scores: updatedScores,
+  word: room.currentWord,
+});
+
+const fiveMinutes = 5 * 60 * 1000;
+
+const timeElapsed =
+  Date.now() - room.startTime;
+
+if (timeElapsed >= fiveMinutes) {
+
+  await updateGameRoom(roomId, {
+    status: 'finished',
+  });
+
+  io.to(roomId).emit('game:end', {
+    scores: updatedScores,
+  });
+
+  return;
+}
+
+const nextRoundNumber =
+  room.round + 1;
+
+if (nextRoundNumber > 10) {
+
+  await updateGameRoom(roomId, {
+    status: 'finished',
+  });
+
+  io.to(roomId).emit('game:end', {
+    scores: updatedScores,
+  });
+
+  return;
+}
+
+setTimeout(async () => {
+
+  const nextWord =
+    await getRandomWord();
+
+  await updateGameRoom(roomId, {
+    currentWord: nextWord,
+    submissions: {},
+    round: nextRoundNumber,
+  });
+
+  io.to(roomId).emit('game:next-round', {
+    word: nextWord,
+    round: nextRoundNumber,
+    scores: updatedScores,
+  });
+
+}, 5000);}
+  
 module.exports = { handleVoteMode, handleSubmit, getRandomWord };

@@ -23,7 +23,7 @@ export type RootStackParamList = {
   Subjects: { token: string; userId: number };
   Interests: { token: string; userId: number };
   Home: { user: any };
-  SongAssociation: { opponent: any; roomId: string; token: string;userId:number };
+  SongAssociation: { opponent: any; roomId: string; token: string;userId:number; user:any };
   TruthOrDare: { opponent: any; roomId: string; token: string };
   TwoTruths: { opponent: any; roomId: string; token: string };
   LinkMaze: { opponent: any; roomId: string; token: string };

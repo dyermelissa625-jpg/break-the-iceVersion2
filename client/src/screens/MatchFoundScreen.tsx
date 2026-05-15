@@ -59,6 +59,7 @@ export default function MatchFoundScreen({ navigation, route }: Props) {
       roomId,
       token,
       userId,
+      user,
     });
   };
 

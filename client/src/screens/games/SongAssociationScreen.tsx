@@ -1,19 +1,45 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Image, ActivityIndicator
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  ActivityIndicator,
+  FlatList,
+  TextInput,
 } from 'react-native';
+
+import { Audio } from 'expo-av';
+
 import { RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+
 import { RootStackParamList } from '../../../App';
+
 import { getSocket } from '../../utils/socket';
+import SpaceBackground from '../SpaceBackground';
+import { COLORS, globalStyles } from '../../globalStyles';
+import { ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+
+const API_URL =
+  'http://endearing-abundance-production-590a.up.railway.app';
 
 type Props = {
   route: RouteProp<RootStackParamList, 'SongAssociation'>;
-  navigation: StackNavigationProp<RootStackParamList, 'SongAssociation'>;
+  navigation: StackNavigationProp<
+    RootStackParamList,
+    'SongAssociation'
+  >;
 };
 
-type GameState = 'voting' | 'waiting_vote' | 'playing' | 'submitted' | 'results' | 'next_round' | 'finished';
+type GameState =
+  | 'voting'
+  | 'waiting_vote'
+  | 'playing'
+  | 'submitted'
+  | 'results'
+  | 'finished';
 
 type Submission = {
   songTitle: string;
@@ -24,68 +50,185 @@ type Submission = {
   albumArt: string | null;
 };
 
-export default function SongAssociationScreen({ route, navigation }: Props) {
-  const { opponent, roomId } = route.params;
-  const socket = getSocket();
-  const myUserId = socket?.id;
+type SpotifyTrack = {
+  id: string;
+  songTitle: string;
+  artistName: string;
+  albumArt: string | null;
+  previewUrl: string | null;
+};
 
-  const [gameState, setGameState] = useState<GameState>('voting');
-  const [mode, setMode] = useState<'simultaneous' | 'chain' | null>(null);
+export default function SongAssociationScreen({
+  route,
+  navigation,
+}: Props) {
+  const { opponent, roomId, token, userId, user } =
+    route.params;
+
+  const socket = getSocket();
+
+  const myUserId = userId.toString();
+
+  const [gameState, setGameState] =
+    useState<GameState>('voting');
+
+  const [mode, setMode] = useState<
+    'simultaneous' | 'chain' | null
+  >(null);
+
   const [currentWord, setCurrentWord] = useState('');
+
   const [songTitle, setSongTitle] = useState('');
   const [artistName, setArtistName] = useState('');
-  const [timeLeft, setTimeLeft] = useState(15);
-  const [scores, setScores] = useState<Record<string, number>>({});
-  const [submissions, setSubmissions] = useState<Record<string, Submission>>({});
+
+  const [timeLeft, setTimeLeft] = useState(20);
+
+  const [scores, setScores] = useState<
+    Record<string, number>
+  >({});
+
+  const [submissions, setSubmissions] = useState<
+    Record<string, Submission>
+  >({});
+
   const [round, setRound] = useState(1);
-  const [myVote, setMyVote] = useState<'simultaneous' | 'chain' | null>(null);
-  const [opponentVoted, setOpponentVoted] = useState(false);
-  const [roomJoined, setRoomJoined] = useState(false);
 
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const songTitleRef = useRef('');
-  const artistNameRef = useRef('');
+  const [myVote, setMyVote] = useState<
+    'simultaneous' | 'chain' | null
+  >(null);
 
-  const updateSongTitle = (val: string) => {
-    setSongTitle(val);
-    songTitleRef.current = val;
+  const [opponentVoted, setOpponentVoted] =
+    useState(false);
+
+  const [roomJoined, setRoomJoined] =
+    useState(false);
+
+  const [searchResults, setSearchResults] = useState<
+    SpotifyTrack[]
+  >([]);
+
+  const [searchLoading, setSearchLoading] =
+    useState(false);
+
+  const [selectedTrack, setSelectedTrack] =
+    useState<SpotifyTrack | null>(null);
+
+  const [isMyTurn, setIsMyTurn] = useState(true);
+
+  const timerRef = useRef<
+    ReturnType<typeof setInterval> | null
+  >(null);
+
+  const debounceRef = useRef<
+    ReturnType<typeof setTimeout> | null
+  >(null);
+
+  const soundRef = useRef<Audio.Sound | null>(null);
+
+  //
+  // AUDIO
+  //
+  const playPreview = async (
+    previewUrl: string | null
+  ) => {
+    try {
+      if (!previewUrl) return;
+
+      if (soundRef.current) {
+        await soundRef.current.unloadAsync();
+      }
+
+      const { sound } = await Audio.Sound.createAsync({
+        uri: previewUrl,
+      });
+
+      soundRef.current = sound;
+
+      await sound.playAsync();
+    } catch (err) {
+      console.log('Preview failed');
+    }
   };
 
-  const updateArtistName = (val: string) => {
-    setArtistName(val);
-    artistNameRef.current = val;
-  };
-
+  //
+  // TIMER
+  //
   const stopTimer = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-  };
-
-  const handleSubmit = (timedOut = false) => {
-    if (!socket) return;
-    console.log('Submitting:', songTitleRef.current, artistNameRef.current);
-    stopTimer();
-    setGameState('submitted');
-    socket.emit('game:submit', {
-      roomId,
-      songTitle: timedOut ? '' : songTitleRef.current,
-      artistName: timedOut ? '' : artistNameRef.current,
-    });
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
   };
 
   const startTimer = () => {
-    setTimeLeft(15);
-    if (timerRef.current) clearInterval(timerRef.current);
+    stopTimer();
+
+    setTimeLeft(20);
+
     timerRef.current = setInterval(() => {
-      setTimeLeft(prev => {
+      setTimeLeft((prev) => {
         if (prev <= 1) {
-          clearInterval(timerRef.current!);
+          stopTimer();
           handleSubmit(true);
           return 0;
         }
+
         return prev - 1;
       });
     }, 1000);
   };
+
+  
+  const searchSongs = async (query: string) => {
+    if (query.trim().length < 2) {
+      setSearchResults([]);
+      return;
+    }
+
+    try {
+      setSearchLoading(true);
+
+      const response = await fetch(
+        `${API_URL}/api/games/search-song?q=${encodeURIComponent(
+          query
+        )}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      setSearchResults(data);
+    } catch (err) {
+      console.error('Song search failed:', err);
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  
+  const handleSubmit = (timedOut = false) => {
+    if (!socket) return;
+
+    stopTimer();
+
+    setGameState('submitted');
+
+    socket.emit('game:submit', {
+      roomId,
+      songTitle: timedOut
+        ? ''
+        : songTitle,
+      artistName: timedOut
+        ? ''
+        : artistName,
+    });
+  };
+
+  //
+  // SOCKET EVENTS
 
   useEffect(() => {
     if (!socket) return;
@@ -93,187 +236,586 @@ export default function SongAssociationScreen({ route, navigation }: Props) {
     socket.emit('game:join-room', roomId);
 
     const onRoomJoined = () => {
-      console.log('Room joined confirmed');
       setRoomJoined(true);
     };
 
-    const onVoteReceived = () => setOpponentVoted(true);
+    const onVoteReceived = () => {
+      setOpponentVoted(true);
+    };
 
-    const onModeSelected = ({ mode, currentWord }: { mode: 'simultaneous' | 'chain'; currentWord: string }) => {
-      console.log('MODE SELECTED:', mode, currentWord);
+    const onModeSelected = ({
+      mode,
+      currentWord,
+      currentTurn,
+    }: any) => {
       setMode(mode);
+
       setCurrentWord(currentWord);
+
+      //
+      // CHAIN MODE
+      //
+      if (mode === 'chain') {
+        setIsMyTurn(
+          currentTurn?.toString() === myUserId
+        );
+      } else {
+        setIsMyTurn(true);
+      }
+
       setGameState('playing');
     };
 
-    const onResult = ({ submissions, scores }: any) => {
+    const onResult = ({
+      submissions,
+      scores,
+      nextWord,
+      currentTurn,
+    }: any) => {
       stopTimer();
+
       setSubmissions(submissions);
+
       setScores(scores);
+
+      //
+      // CHAIN MODE:
+      // next word comes from previous song title
+      //
+      if (nextWord) {
+        setCurrentWord(nextWord);
+      }
+
+      if (currentTurn) {
+        setIsMyTurn(
+          currentTurn.toString() === myUserId
+        );
+      }
+
       setGameState('results');
     };
 
-    const onNextRound = ({ word, round, scores }: any) => {
+    const onNextRound = ({
+      word,
+      round,
+      scores,
+      currentTurn,
+    }: any) => {
       setCurrentWord(word);
+
       setRound(round);
+
       setScores(scores);
+
       setSongTitle('');
       setArtistName('');
-      songTitleRef.current = '';
-      artistNameRef.current = '';
-      setSubmissions({});
+
+      setSelectedTrack(null);
+
+      setSearchResults([]);
+
+      if (currentTurn) {
+        setIsMyTurn(
+          currentTurn.toString() === myUserId
+        );
+      }
+
       setGameState('playing');
     };
 
     const onGameEnd = ({ scores }: any) => {
       stopTimer();
+
       setScores(scores);
+
       setGameState('finished');
     };
 
-    socket.on('game:room-joined', onRoomJoined);
-    socket.on('game:vote-received', onVoteReceived);
-    socket.on('game:mode-selected', onModeSelected);
-    socket.on('game:player-submitted', () => {});
+    socket.on(
+      'game:room-joined',
+      onRoomJoined
+    );
+
+    socket.on(
+      'game:vote-received',
+      onVoteReceived
+    );
+
+    socket.on(
+      'game:mode-selected',
+      onModeSelected
+    );
+
     socket.on('game:result', onResult);
-    socket.on('game:next-round', onNextRound);
+
+    socket.on(
+      'game:next-round',
+      onNextRound
+    );
+
     socket.on('game:end', onGameEnd);
 
     return () => {
-      socket.off('game:room-joined', onRoomJoined);
-      socket.off('game:vote-received', onVoteReceived);
-      socket.off('game:mode-selected', onModeSelected);
-      socket.off('game:result', onResult);
-      socket.off('game:next-round', onNextRound);
+      socket.off(
+        'game:room-joined',
+        onRoomJoined
+      );
+
+      socket.off(
+        'game:vote-received',
+        onVoteReceived
+      );
+
+      socket.off(
+        'game:mode-selected',
+        onModeSelected
+      );
+
+      socket.off(
+        'game:result',
+        onResult
+      );
+
+      socket.off(
+        'game:next-round',
+        onNextRound
+      );
+
       socket.off('game:end', onGameEnd);
+
       stopTimer();
+
+      if (soundRef.current) {
+        soundRef.current.unloadAsync();
+      }
     };
   }, []);
 
+  //
+  // START TIMER
+  //
   useEffect(() => {
-    if (gameState === 'playing') {
+    if (
+      gameState === 'playing' &&
+      (mode !== 'chain' || isMyTurn)
+    ) {
       startTimer();
     }
-  }, [gameState]);
+  }, [gameState, isMyTurn]);
 
-  const handleVote = (vote: 'simultaneous' | 'chain') => {
+  //
+  // VOTE
+  //
+  const handleVote = (
+    vote: 'simultaneous' | 'chain'
+  ) => {
     if (!socket) return;
+
     setMyVote(vote);
+
     setGameState('waiting_vote');
-    socket.emit('game:vote-mode', { roomId, vote });
+
+    socket.emit('game:vote-mode', {
+      roomId,
+      vote,
+    });
   };
 
+  //
+  // LEAVE
+  //
   const handleLeave = () => {
-    navigation.replace('Home', { user: route.params });
+    navigation.replace('Home', { user });
   };
 
+  //
+  // UI
+  //
   const renderVoting = () => (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Choose Game Mode</Text>
-      <Text style={styles.sectionSubtitle}>Playing with @{opponent.username}</Text>
+      <Text style={globalStyles.title2}>
+        Choose Mode
+      </Text>
+
+      <Text style={globalStyles.subtitle}>
+        Playing with @{opponent.username}
+      </Text>
+
       <TouchableOpacity
-        style={[styles.modeButton, myVote === 'simultaneous' && styles.modeButtonSelected]}
-        onPress={() => handleVote('simultaneous')}
+        style={[
+          styles.modeButton,
+          myVote === 'simultaneous' &&
+            styles.modeButtonSelected,
+        ]}
+        onPress={() =>
+          handleVote('simultaneous')
+        }
         disabled={!!myVote || !roomJoined}
       >
-        <Text style={styles.modeButtonTitle}>Simultaneous</Text>
-        <Text style={styles.modeButtonDesc}>Both players see the same word and submit at the same time</Text>
+        <Text style={styles.modeButtonTitle}>
+          Simultaneous
+        </Text>
+
+        <Text style={styles.modeButtonDesc}>
+          Both players answer together
+        </Text>
       </TouchableOpacity>
+
       <TouchableOpacity
-        style={[styles.modeButton, myVote === 'chain' && styles.modeButtonSelected]}
+        style={[
+          styles.modeButton,
+          myVote === 'chain' &&
+            styles.modeButtonSelected,
+        ]}
         onPress={() => handleVote('chain')}
         disabled={!!myVote || !roomJoined}
       >
-        <Text style={styles.modeButtonTitle}>Chain</Text>
-        <Text style={styles.modeButtonDesc}>Take turns — the last word of your song becomes the next prompt</Text>
+        <Text style={styles.modeButtonTitle}>
+          Chain
+        </Text>
+
+        <Text style={styles.modeButtonDesc}>
+          Last word becomes next prompt
+        </Text>
       </TouchableOpacity>
+
       {opponentVoted && (
-        <Text style={styles.opponentVoted}>@{opponent.username} has voted</Text>
+        <Text style={styles.voteText}>
+          @{opponent.username} voted
+        </Text>
       )}
     </View>
   );
 
   const renderWaitingVote = () => (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Waiting for @{opponent.username}</Text>
-      <Text style={styles.sectionSubtitle}>You voted: {myVote}</Text>
-      <ActivityIndicator size="large" color="#4a90d9" style={{ marginTop: 20 }} />
+      <Text style={globalStyles.title2}>
+        Waiting...
+      </Text>
+
+      <ActivityIndicator
+        size="large"
+        color={COLORS.iceBlue}
+      />
     </View>
   );
 
   const renderPlaying = () => (
     <View style={styles.section}>
       <View style={styles.header}>
-        <Text style={styles.roundText}>Round {round}</Text>
-        <View style={[styles.timer, timeLeft <= 5 && styles.timerUrgent]}>
-          <Text style={styles.timerText}>{timeLeft}s</Text>
+        <Text style={styles.roundText}>
+          ROUND {round}
+        </Text>
+
+        <View
+          style={[
+            styles.timer,
+            timeLeft <= 5 &&
+              styles.timerUrgent,
+          ]}
+        >
+          <Text style={styles.timerText}>
+            {timeLeft}s
+          </Text>
         </View>
       </View>
-      <Text style={styles.wordLabel}>Your word is:</Text>
-      <Text style={styles.word}>{currentWord}</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Song title..."
-        placeholderTextColor="#888"
-        value={songTitle}
-        onChangeText={updateSongTitle}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Artist name..."
-        placeholderTextColor="#888"
-        value={artistName}
-        onChangeText={updateArtistName}
-      />
-      <TouchableOpacity
-        style={[styles.button, (!songTitle || !artistName) && styles.buttonDisabled]}
-        onPress={() => handleSubmit()}
-        disabled={!songTitle || !artistName}
-      >
-        <Text style={styles.buttonText}>Submit</Text>
-      </TouchableOpacity>
+
+      {mode === 'chain' && !isMyTurn ? (
+        <View style={styles.waitingTurn}>
+          <Text style={globalStyles.title2}>
+            Waiting for opponent...
+          </Text>
+
+          <ActivityIndicator
+            size="large"
+            color={COLORS.iceBlue}
+          />
+        </View>
+      ) : (
+        <>
+          <Text style={styles.wordLabel}>
+            YOUR WORD
+          </Text>
+
+          <Text style={styles.word}>
+            {currentWord}
+          </Text>
+
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search songs..."
+            placeholderTextColor={
+              COLORS.textMuted
+            }
+            value={songTitle}
+            onChangeText={(text) => {
+              setSongTitle(text);
+
+              if (debounceRef.current) {
+                clearTimeout(
+                  debounceRef.current
+                );
+              }
+
+              debounceRef.current =
+                setTimeout(() => {
+                  searchSongs(text);
+                }, 300);
+            }}
+          />
+
+          {searchLoading && (
+            <ActivityIndicator
+              color={COLORS.iceBlue}
+              style={{ marginTop: 10 }}
+            />
+          )}
+
+          {searchResults.length > 0 && (
+            <View
+              style={
+                styles.searchResultsContainer
+              }
+            >
+              <FlatList
+                data={searchResults}
+                keyExtractor={(item) =>
+                  item.id
+                }
+                keyboardShouldPersistTaps="handled"
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={
+                      styles.searchResultCard
+                    }
+                    onPress={() => {
+                      setSelectedTrack(item);
+
+                      setSongTitle(
+                        item.songTitle
+                      );
+
+                      setArtistName(
+                        item.artistName
+                      );
+
+                      setSearchResults(
+                        []
+                      );
+                    }}
+                  >
+                    {item.albumArt && (
+                      <Image
+                        source={{
+                          uri: item.albumArt,
+                        }}
+                        style={
+                          styles.searchAlbumArt
+                        }
+                      />
+                    )}
+
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={
+                          styles.searchSongTitle
+                        }
+                        numberOfLines={1}
+                      >
+                        {item.songTitle}
+                      </Text>
+
+                      <Text
+                        style={
+                          styles.searchArtist
+                        }
+                        numberOfLines={1}
+                      >
+                        {item.artistName}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
+              />
+            </View>
+          )}
+
+          {selectedTrack && (
+            <View style={styles.selectedCard}>
+              {selectedTrack.albumArt && (
+                <Image
+                  source={{
+                    uri: selectedTrack.albumArt,
+                  }}
+                  style={styles.selectedArt}
+                />
+              )}
+
+              <Text style={styles.selectedTitle}>
+                {selectedTrack.songTitle}
+              </Text>
+
+              <Text style={styles.selectedArtist}>
+                {selectedTrack.artistName}
+              </Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={[
+              globalStyles.button,
+              !selectedTrack &&
+                globalStyles.buttonDisabled,
+            ]}
+            disabled={!selectedTrack}
+            onPress={() => handleSubmit()}
+          >
+            <Text
+              style={
+                globalStyles.buttonText
+              }
+            >
+              Submit
+            </Text>
+          </TouchableOpacity>
+        </>
+      )}
     </View>
   );
 
   const renderSubmitted = () => (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Submitted</Text>
-      <Text style={styles.sectionSubtitle}>Waiting for @{opponent.username}...</Text>
-      <ActivityIndicator size="large" color="#4a90d9" style={{ marginTop: 20 }} />
+      <Text style={globalStyles.title2}>
+        Submitted
+      </Text>
+
+      <Text style={globalStyles.subtitle}>
+        Waiting for opponent...
+      </Text>
+
+      <ActivityIndicator
+        size="large"
+        color={COLORS.iceBlue}
+      />
     </View>
   );
 
   const renderResults = () => {
-    const playerIds = Object.keys(submissions);
+    const playerIds =
+      Object.keys(submissions);
+
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Round {round} Results</Text>
-        <Text style={styles.wordResult}>Word: {currentWord}</Text>
-        <View style={styles.resultsRow}>
+        <Text style={globalStyles.title2}>
+          Round {round}
+        </Text>
+
+        <Text style={styles.wordResult}>
+          Word: {currentWord}
+        </Text>
+
+        <View style={styles.resultsColumn}>
           {playerIds.map((playerId) => {
-            const sub = submissions[playerId];
-            const isMe = playerId === myUserId;
+            const sub =
+              submissions[playerId];
+
+            const isMe =
+              playerId === myUserId;
+
             return (
-              <View key={playerId} style={styles.resultCard}>
-                <Text style={styles.resultPlayer}>{isMe ? 'You' : `@${opponent.username}`}</Text>
-                {sub.albumArt && (
-                  <Image source={{ uri: sub.albumArt }} style={styles.albumArt} />
-                )}
-                <Text style={styles.resultSong}>{sub.songTitle}</Text>
-                <Text style={styles.resultArtist}>{sub.artistName}</Text>
-                <Text style={[styles.resultValid, sub.valid ? styles.validTrue : styles.validFalse]}>
-                  {sub.valid ? `+${sub.score} pts` : '0 pts'}
+              <View
+                key={playerId}
+                style={styles.resultCard}
+              >
+                <Text
+                  style={
+                    styles.resultPlayer
+                  }
+                >
+                  {isMe
+                    ? 'You'
+                    : `@${opponent.username}`}
                 </Text>
+
+                {sub.albumArt && (
+                  <Image
+                    source={{
+                      uri: sub.albumArt,
+                    }}
+                    style={
+                      styles.albumArt
+                    }
+                  />
+                )}
+
+                <Text
+                  style={
+                    styles.resultSong
+                  }
+                >
+                  {sub.songTitle}
+                </Text>
+
+                <Text
+                  style={
+                    styles.resultArtist
+                  }
+                >
+                  {sub.artistName}
+                </Text>
+
+                <Text
+                  style={[
+                    styles.resultValid,
+                    sub.valid
+                      ? styles.validTrue
+                      : styles.validFalse,
+                  ]}
+                >
+                  {sub.valid
+                    ? `+${sub.score} pts`
+                    : '0 pts'}
+                </Text>
+
+                {sub.previewUrl && (
+                  <TouchableOpacity
+                    style={
+                      styles.previewButton
+                    }
+                    onPress={() =>
+                      playPreview(
+                        sub.previewUrl
+                      )
+                    }
+                  >
+                    <Text
+                      style={
+                        styles.previewText
+                      }
+                    >
+                      ▶ Preview
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             );
           })}
         </View>
+
         <View style={styles.scoresRow}>
-          {Object.entries(scores).map(([playerId, score]) => (
-            <Text key={playerId} style={styles.scoreText}>
-              {playerId === myUserId ? 'You' : `@${opponent.username}`}: {score} pts
-            </Text>
-          ))}
+          {Object.entries(scores).map(
+            ([playerId, score]) => (
+              <Text
+                key={playerId}
+                style={styles.scoreText}
+              >
+                {playerId === myUserId
+                  ? 'You'
+                  : `@${opponent.username}`}
+                : {score}
+              </Text>
+            )
+          )}
         </View>
       </View>
     );
@@ -281,33 +823,73 @@ export default function SongAssociationScreen({ route, navigation }: Props) {
 
   const renderFinished = () => (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Game Over</Text>
+      <Text style={globalStyles.title2}>
+        Game Over
+      </Text>
+
       <View style={styles.scoresRow}>
-        {Object.entries(scores).map(([playerId, score]) => (
-          <Text key={playerId} style={styles.finalScore}>
-            {playerId === myUserId ? 'You' : `@${opponent.username}`}: {score} pts
-          </Text>
-        ))}
+        {Object.entries(scores).map(
+          ([playerId, score]) => (
+            <Text
+              key={playerId}
+              style={styles.finalScore}
+            >
+              {playerId === myUserId
+                ? 'You'
+                : `@${opponent.username}`}
+              : {score}
+            </Text>
+          )
+        )}
       </View>
-      <TouchableOpacity style={styles.button} onPress={handleLeave}>
-        <Text style={styles.buttonText}>Back to Home</Text>
+
+      <TouchableOpacity
+        style={globalStyles.button}
+        onPress={handleLeave}
+      >
+        <Text
+          style={globalStyles.buttonText}
+        >
+          Back Home
+        </Text>
       </TouchableOpacity>
     </View>
   );
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Song Association</Text>
-      {gameState === 'voting' && renderVoting()}
-      {gameState === 'waiting_vote' && renderWaitingVote()}
-      {gameState === 'playing' && renderPlaying()}
-      {gameState === 'submitted' && renderSubmitted()}
-      {gameState === 'results' && renderResults()}
-      {gameState === 'next_round' && renderSubmitted()}
-      {gameState === 'finished' && renderFinished()}
+      <SpaceBackground />
+
+      <Text style={globalStyles.title2}>
+        Song Association
+      </Text>
+
+      {gameState === 'voting' &&
+        renderVoting()}
+
+      {gameState === 'waiting_vote' &&
+        renderWaitingVote()}
+
+      {gameState === 'playing' &&
+        renderPlaying()}
+
+      {gameState === 'submitted' &&
+        renderSubmitted()}
+
+      {gameState === 'results' &&
+        renderResults()}
+
+      {gameState === 'finished' &&
+        renderFinished()}
+
       {gameState !== 'finished' && (
-        <TouchableOpacity style={styles.leaveButton} onPress={handleLeave}>
-          <Text style={styles.leaveText}>Leave Game</Text>
+        <TouchableOpacity
+          style={styles.leaveButton}
+          onPress={handleLeave}
+        >
+          <Text style={styles.leaveText}>
+            Leave Game
+          </Text>
         </TouchableOpacity>
       )}
     </View>
@@ -315,40 +897,275 @@ export default function SongAssociationScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1a1a2e', padding: 20, paddingTop: 60 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#fff', textAlign: 'center', marginBottom: 20 },
-  section: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { fontSize: 22, fontWeight: 'bold', color: '#fff', marginBottom: 8, textAlign: 'center' },
-  sectionSubtitle: { fontSize: 14, color: '#888', marginBottom: 20, textAlign: 'center' },
-  modeButton: { width: '100%', backgroundColor: '#2a2a3e', padding: 20, borderRadius: 12, marginBottom: 12 },
-  modeButtonSelected: { backgroundColor: '#4a90d9' },
-  modeButtonTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold', marginBottom: 6 },
-  modeButtonDesc: { color: '#aaa', fontSize: 13, lineHeight: 18 },
-  opponentVoted: { color: '#4a90d9', marginTop: 15 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginBottom: 20 },
-  roundText: { color: '#888', fontSize: 16 },
-  timer: { backgroundColor: '#2a2a3e', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
-  timerUrgent: { backgroundColor: '#e74c3c' },
-  timerText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  wordLabel: { color: '#888', fontSize: 14, marginBottom: 8 },
-  word: { fontSize: 42, fontWeight: 'bold', color: '#fff', marginBottom: 30 },
-  input: { width: '100%', backgroundColor: '#2a2a3e', color: '#fff', padding: 15, borderRadius: 10, marginBottom: 12 },
-  button: { width: '100%', backgroundColor: '#4a90d9', padding: 15, borderRadius: 10, alignItems: 'center', marginTop: 10 },
-  buttonDisabled: { backgroundColor: '#2a2a3e' },
-  buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  resultsRow: { flexDirection: 'row', justifyContent: 'space-around', width: '100%', marginVertical: 20 },
-  resultCard: { flex: 1, alignItems: 'center', margin: 5, backgroundColor: '#2a2a3e', borderRadius: 12, padding: 12 },
-  resultPlayer: { color: '#4a90d9', fontWeight: 'bold', marginBottom: 8 },
-  albumArt: { width: 80, height: 80, borderRadius: 8, marginBottom: 8 },
-  resultSong: { color: '#fff', fontWeight: 'bold', fontSize: 12, textAlign: 'center' },
-  resultArtist: { color: '#888', fontSize: 11, textAlign: 'center', marginBottom: 6 },
-  resultValid: { fontSize: 13, fontWeight: 'bold' },
-  validTrue: { color: '#2ecc71' },
-  validFalse: { color: '#e74c3c' },
-  wordResult: { color: '#888', fontSize: 16, marginBottom: 10 },
-  scoresRow: { alignItems: 'center', marginTop: 10 },
-  scoreText: { color: '#fff', fontSize: 16, marginBottom: 4 },
-  finalScore: { color: '#fff', fontSize: 20, fontWeight: 'bold', marginBottom: 8 },
-  leaveButton: { paddingVertical: 15, alignItems: 'center' },
-  leaveText: { color: '#555', fontSize: 13 },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.bgDeep,
+    paddingTop: 60,
+    paddingHorizontal: 20,
+  },
+
+  section: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+  },
+
+  header: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+
+  roundText: {
+    color: COLORS.textMuted,
+    fontFamily: 'SpaceMono-Regular',
+  },
+
+  timer: {
+    backgroundColor: COLORS.glass,
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+
+  timerUrgent: {
+    backgroundColor:
+      'rgba(255,80,80,0.25)',
+  },
+
+  timerText: {
+    color: COLORS.text,
+    fontFamily: 'SpaceMono-Bold',
+  },
+
+  wordLabel: {
+    color: COLORS.textMuted,
+    marginBottom: 8,
+    marginTop: 20,
+    letterSpacing: 2,
+  },
+
+  word: {
+    fontSize: 42,
+    color: COLORS.text,
+    fontFamily: 'SpaceMono-Bold',
+    marginBottom: 24,
+    textTransform: 'uppercase',
+  },
+
+  searchInput: {
+    width: '100%',
+    backgroundColor: COLORS.glass,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 20,
+    padding: 16,
+    color: COLORS.text,
+    marginBottom: 12,
+  },
+
+  searchResultsContainer: {
+    width: '100%',
+    maxHeight: 260,
+    backgroundColor: COLORS.glass,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    marginBottom: 20,
+  },
+
+  searchResultCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderBottomWidth: 1,
+    borderBottomColor:
+      'rgba(255,255,255,0.05)',
+  },
+
+  searchAlbumArt: {
+    width: 54,
+    height: 54,
+    borderRadius: 12,
+    marginRight: 12,
+  },
+
+  searchSongTitle: {
+    color: COLORS.text,
+    fontFamily: 'SpaceMono-Bold',
+    marginBottom: 4,
+  },
+
+  searchArtist: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+
+  selectedCard: {
+    width: '100%',
+    alignItems: 'center',
+    backgroundColor: COLORS.glass,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 20,
+    marginBottom: 20,
+  },
+
+  selectedArt: {
+    width: 120,
+    height: 120,
+    borderRadius: 20,
+    marginBottom: 14,
+  },
+
+  selectedTitle: {
+    color: COLORS.text,
+    fontFamily: 'SpaceMono-Bold',
+    fontSize: 18,
+    textAlign: 'center',
+  },
+
+  selectedArtist: {
+    color: COLORS.textMuted,
+    marginTop: 6,
+  },
+
+  modeButton: {
+    width: '100%',
+    backgroundColor: COLORS.glass,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 16,
+  },
+
+  modeButtonSelected: {
+    backgroundColor: COLORS.selected,
+  },
+
+  modeButtonTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontFamily: 'SpaceMono-Bold',
+    marginBottom: 8,
+  },
+
+  modeButtonDesc: {
+    color: COLORS.textMuted,
+    lineHeight: 20,
+  },
+
+  voteText: {
+    color: COLORS.iceBlue,
+    marginTop: 16,
+  },
+
+  resultsColumn: {
+    width: '100%',
+  },
+
+  resultCard: {
+    backgroundColor: COLORS.glass,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 20,
+    marginBottom: 18,
+    alignItems: 'center',
+  },
+
+  resultPlayer: {
+    color: COLORS.iceBlue,
+    marginBottom: 10,
+    fontFamily: 'SpaceMono-Bold',
+  },
+
+  albumArt: {
+    width: 130,
+    height: 130,
+    borderRadius: 22,
+    marginBottom: 12,
+  },
+
+  resultSong: {
+    color: COLORS.text,
+    fontFamily: 'SpaceMono-Bold',
+    textAlign: 'center',
+    fontSize: 16,
+  },
+
+  resultArtist: {
+    color: COLORS.textMuted,
+    marginTop: 6,
+    marginBottom: 12,
+  },
+
+  resultValid: {
+    fontFamily: 'SpaceMono-Bold',
+    marginBottom: 12,
+  },
+
+  validTrue: {
+    color: '#8BFFB0',
+  },
+
+  validFalse: {
+    color: '#FF8B8B',
+  },
+
+  previewButton: {
+    backgroundColor: COLORS.selected,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+
+  previewText: {
+    color: COLORS.text,
+    fontFamily: 'SpaceMono-Bold',
+  },
+
+  wordResult: {
+    color: COLORS.textMuted,
+    marginBottom: 20,
+  },
+
+  scoresRow: {
+    marginTop: 10,
+    alignItems: 'center',
+  },
+
+  scoreText: {
+    color: COLORS.text,
+    marginBottom: 8,
+    fontFamily: 'SpaceMono-Bold',
+  },
+
+  finalScore: {
+    color: COLORS.text,
+    fontSize: 22,
+    marginBottom: 12,
+    fontFamily: 'SpaceMono-Bold',
+  },
+
+  leaveButton: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+
+  leaveText: {
+    color: COLORS.textMuted,
+  },
+
+  waitingTurn: {
+    marginTop: 100,
+    alignItems: 'center',
+  },
 });
