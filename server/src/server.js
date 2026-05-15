@@ -48,7 +48,7 @@ io.on('connection', (socket) => {
 
   socket.on('game:submit', async (data) => {
     try {
-      const { roomId, songTitle, artistName } = data;
+      const { roomId, songTitle, artistName, albumArt, previewUrl } = data;
       await handleSubmit(io, socket, roomId, socket.userId, songTitle, artistName, albumArt, previewUrl);
     } catch (error) {
       console.error(error);
