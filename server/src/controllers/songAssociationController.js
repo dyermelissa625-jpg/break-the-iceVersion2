@@ -12,7 +12,7 @@ async function verifySong(req, res) {
       songTitle,
       artistName,
     } = req.body;
-// Validation
+// validation
     if (!word || !songTitle || !artistName) {
       return res.status(400).json({
         error: "Missing required fields",
